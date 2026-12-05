@@ -1,0 +1,18 @@
+﻿[package]
+name = "example-settings"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+softfern-core = { workspace = true, features = ["ui", "config"] }
+softfern-ui = { workspace = true }
+serde = { workspace = true }
+iced = { workspace = true, features = ["tiny-skia", "x11", "wayland", "thread-pool", "crisp", "linux-theme-detection"] }
+
+[lints]
+workspace = true

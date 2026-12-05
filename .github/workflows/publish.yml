@@ -1,0 +1,106 @@
+name: Publish
+
+on:
+  push:
+    tags:
+      - "v*"
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  publish:
+    name: Publish to crates.io
+    runs-on: ubuntu-latest
+    environment: crates-io
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libfontconfig1-dev \
+            libgl1-mesa-dev \
+            libwayland-dev \
+            libx11-dev \
+            libxcursor-dev \
+            libxi-dev \
+            libxkbcommon-dev \
+            libxkbcommon-x11-dev \
+            libxrandr-dev
+      - name: Verify tag matches workspace version
+        id: version
+        shell: bash
+        run: |
+          version=$(python3 - <<'PY'
+          import pathlib
+          import tomllib
+
+          with pathlib.Path("Cargo.toml").open("rb") as manifest:
+              print(tomllib.load(manifest)["workspace"]["package"]["version"])
+          PY
+          )
+          if [ "v${version}" != "${GITHUB_REF_NAME}" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match workspace version ${version}" >&2
+            exit 1
+          fi
+          echo "value=${version}" >> "${GITHUB_OUTPUT}"
+          echo "Publishing version ${version}"
+      - name: Run tests
+        run: cargo test --workspace --all-features
+      - name: Publish crates in dependency order
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+          VERSION: ${{ steps.version.outputs.value }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          version="${VERSION}"
+          published() {
+            local status
+            status=$(curl --silent --output /dev/null --write-out "%{http_code}" \
+              --max-time 30 \
+              --header "User-Agent: softfern-core-release" \
+              "https://crates.io/api/v1/crates/$1/${version}" || true)
+            [ "${status}" = "200" ]
+          }
+
+          publish() {
+            local crate="$1"
+            if published "${crate}"; then
+              echo "${crate} ${version} is already published; skipping."
+              return 0
+            fi
+
+            local attempt
+            for attempt in 1 2 3 4 5 6; do
+              if cargo publish -p "${crate}" --locked; then
+                echo "Published ${crate} ${version}."
+                return 0
+              fi
+              if published "${crate}"; then
+                echo "${crate} ${version} was published despite the error."
+                return 0
+              fi
+              echo "Publish of ${crate} failed; retrying in 30 seconds (${attempt}/6)." >&2
+              sleep 30
+            done
+
+            echo "Could not publish ${crate} ${version}." >&2
+            return 1
+          }
+
+          publish softfern-config
+          publish softfern-icons
+          publish softfern-ui
+          publish softfern-core

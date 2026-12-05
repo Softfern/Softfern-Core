@@ -1,0 +1,62 @@
+﻿[workspace]
+resolver = "2"
+members = [
+    "crates/softfern-core",
+    "crates/softfern-icons",
+    "crates/softfern-config",
+    "crates/softfern-ui",
+    "examples/basic",
+    "examples/components",
+    "examples/settings",
+    "examples/themes",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+license = "MIT"
+authors = ["Softfern contributors"]
+repository = "https://github.com/Softfern/Softfern-Core"
+keywords = ["desktop", "iced", "ui", "config", "icons"]
+categories = ["gui", "config"]
+exclude = ["/examples", "/.github"]
+
+[workspace.dependencies]
+iced = { version = "0.14.0", default-features = false, features = ["thread-pool"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+toml = "1.2.3"
+directories = "6.0.0"
+thiserror = "2.0.21"
+tracing = "0.1.44"
+tempfile = "3.27.0"
+
+softfern-core = { path = "crates/softfern-core", version = "0.1.0" }
+softfern-icons = { path = "crates/softfern-icons", version = "0.1.0", default-features = false }
+softfern-config = { path = "crates/softfern-config", version = "0.1.0" }
+softfern-ui = { path = "crates/softfern-ui", version = "0.1.0" }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+module_name_repetitions = "allow"
+must_use_candidate = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+too_many_lines = "allow"
+cast_precision_loss = "allow"
+cast_possible_truncation = "allow"
+cast_sign_loss = "allow"
+struct_excessive_bools = "allow"
+doc_markdown = "allow"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+

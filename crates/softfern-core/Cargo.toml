@@ -1,0 +1,34 @@
+﻿[package]
+name = "softfern-core"
+description = "A general-purpose foundation for lightweight Rust desktop applications."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+documentation = "https://docs.rs/softfern-core"
+keywords.workspace = true
+categories.workspace = true
+readme = "README.md"
+
+[features]
+default = []
+ui = ["dep:softfern-ui", "icons"]
+icons = ["dep:softfern-icons"]
+config = ["dep:softfern-config"]
+full = ["ui", "icons", "config"]
+
+[dependencies]
+softfern-ui = { workspace = true, optional = true }
+softfern-icons = { workspace = true, optional = true, features = ["iced"] }
+softfern-config = { workspace = true, optional = true }
+thiserror.workspace = true
+
+[lints]
+workspace = true
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+
