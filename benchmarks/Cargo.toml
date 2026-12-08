@@ -1,0 +1,46 @@
+[package]
+name = "softfern-benchmarks"
+description = "Internal Criterion benchmarks for Softfern Core."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+softfern-config = { workspace = true, features = ["async"] }
+softfern-icons = { workspace = true }
+softfern-ui = { workspace = true }
+iced = { workspace = true, features = ["tiny-skia"] }
+
+[dev-dependencies]
+allocation-counter.workspace = true
+criterion.workspace = true
+futures-lite.workspace = true
+serde.workspace = true
+tempfile.workspace = true
+
+[[bench]]
+name = "icons"
+path = "benches/icons.rs"
+harness = false
+
+[[bench]]
+name = "theme"
+path = "benches/theme.rs"
+harness = false
+
+[[bench]]
+name = "components"
+path = "benches/components.rs"
+harness = false
+
+[[bench]]
+name = "config"
+path = "benches/config.rs"
+harness = false
+
+[lints]
+workspace = true

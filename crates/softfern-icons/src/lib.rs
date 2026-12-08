@@ -93,6 +93,15 @@ macro_rules! define_icons {
                 }
             }
 
+            /// Returns the icon's stable index in [`Icon::ALL`].
+            ///
+            /// This is used by the lazy handle cache and is not part of the
+            /// application-facing API contract.
+            #[cfg(feature = "iced")]
+            pub(crate) const fn index(self) -> usize {
+                self as usize
+            }
+
             /// Returns the original SVG source bundled at compile time.
             #[must_use]
             pub fn svg(self) -> &'static str {
@@ -253,31 +262,21 @@ pub fn view<'a, Message>(icon: Icon, size: f32, color: iced::Color) -> iced::Ele
 
 /// Returns a cached Iced SVG handle for an icon.
 ///
-/// Handles are created once per process. Iced's renderer also caches decoded
+/// Handles are created lazily, one icon at a time, so an application only pays
+/// for the icons it actually renders. Iced's renderer also caches decoded
 /// artwork by handle, so repeated views avoid both file access and re-decoding.
 #[cfg(feature = "iced")]
 #[must_use]
 pub fn handle(icon: Icon) -> iced::widget::svg::Handle {
-    use std::collections::HashMap;
     use std::sync::OnceLock;
 
-    static HANDLES: OnceLock<HashMap<Icon, iced::widget::svg::Handle>> = OnceLock::new();
+    // A const-initialized table: no initializer runs and no slot is filled
+    // until that particular icon is first requested.
+    static HANDLES: [OnceLock<iced::widget::svg::Handle>; Icon::ALL.len()] =
+        [const { OnceLock::new() }; Icon::ALL.len()];
 
-    let handles = HANDLES.get_or_init(|| {
-        Icon::ALL
-            .iter()
-            .map(|&candidate| {
-                (
-                    candidate,
-                    iced::widget::svg::Handle::from_memory(candidate.svg().as_bytes()),
-                )
-            })
-            .collect()
-    });
-
-    handles
-        .get(&icon)
-        .expect("every Icon is initialized in the handle cache")
+    HANDLES[icon.index()]
+        .get_or_init(|| iced::widget::svg::Handle::from_memory(icon.svg().as_bytes()))
         .clone()
 }
 

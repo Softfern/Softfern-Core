@@ -2,6 +2,8 @@ use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
+#[cfg(feature = "async")]
+use std::thread;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::de::DeserializeOwned;
@@ -130,6 +132,7 @@ pub struct LoadedConfig<T> {
 /// assert_eq!(loaded.source, softfern_config::ConfigSource::Created);
 /// assert_eq!(loaded.config.zoom, 1.0);
 /// ```
+#[derive(Clone)]
 pub struct ConfigManager<T> {
     path: PathBuf,
     format: ConfigFormat,
@@ -429,6 +432,74 @@ where
 
         Ok(contents)
     }
+}
+
+#[cfg(feature = "async")]
+impl<T> ConfigManager<T>
+where
+    T: Serialize + DeserializeOwned + Clone + ConfigSchema + Send + 'static,
+{
+    /// Loads the configuration without blocking the calling task.
+    ///
+    /// The file is read and parsed on a short-lived worker thread, so the
+    /// future can be awaited from any executor, including the Iced runtime,
+    /// without stalling it. Behaviour is identical to [`ConfigManager::load`].
+    ///
+    /// # Errors
+    ///
+    /// Returns the same errors as [`ConfigManager::load`], or an I/O error if
+    /// the worker thread cannot be started.
+    pub async fn load_async(&self) -> Result<LoadedConfig<T>, ConfigError> {
+        let manager = self.clone();
+        run_on_worker(self.path.clone(), "softfern-config-load", move || {
+            manager.load()
+        })
+        .await
+    }
+
+    /// Validates and saves the configuration without blocking the calling task.
+    ///
+    /// Behaviour is identical to [`ConfigManager::save`]; only the file I/O
+    /// runs on a worker thread.
+    ///
+    /// # Errors
+    ///
+    /// Returns the same errors as [`ConfigManager::save`], or an I/O error if
+    /// the worker thread cannot be started.
+    pub async fn save_async(&self, config: T) -> Result<(), ConfigError> {
+        let manager = self.clone();
+        run_on_worker(self.path.clone(), "softfern-config-save", move || {
+            manager.save(&config)
+        })
+        .await
+    }
+}
+
+#[cfg(feature = "async")]
+async fn run_on_worker<R, F>(path: PathBuf, name: &str, work: F) -> Result<R, ConfigError>
+where
+    R: Send + 'static,
+    F: FnOnce() -> Result<R, ConfigError> + Send + 'static,
+{
+    let (sender, receiver) = futures_channel::oneshot::channel();
+    thread::Builder::new()
+        .name(name.to_owned())
+        .spawn(move || {
+            // The receiver is gone only if the awaiting future was dropped,
+            // in which case the result is no longer wanted.
+            let _ = sender.send(work());
+        })
+        .map_err(|source| ConfigError::Write {
+            path: path.clone(),
+            source,
+        })?;
+
+    receiver.await.unwrap_or_else(|_| {
+        Err(ConfigError::Write {
+            path,
+            source: io::Error::other("the configuration worker stopped before completing"),
+        })
+    })
 }
 
 fn read_version<T: ConfigSchema>(value: &Value) -> Result<u64, ConfigError> {
@@ -770,6 +841,24 @@ mod tests {
             crate::ConfigError::FutureVersion { found: 99, .. }
         ));
         assert_eq!(std::fs::read_to_string(manager.path()).unwrap(), future);
+    }
+
+    #[cfg(feature = "async")]
+    #[test]
+    fn async_load_and_save_round_trip() {
+        let directory = tempfile::tempdir().unwrap();
+        let manager = manager(directory.path(), available_format());
+        let expected = Settings {
+            name: "Async".into(),
+            count: 7,
+        };
+
+        futures_lite::future::block_on(async {
+            manager.save_async(expected.clone()).await.unwrap();
+            let loaded = manager.load_async().await.unwrap();
+            assert_eq!(loaded.source, ConfigSource::Loaded);
+            assert_eq!(loaded.config, expected);
+        });
     }
 
     #[test]

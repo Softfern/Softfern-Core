@@ -127,6 +127,7 @@ jobs:
         run: |
           cargo test -p softfern-config --no-default-features --features json --locked
           cargo test -p softfern-config --no-default-features --features toml --locked
+          cargo test -p softfern-config --no-default-features --features "toml async" --locked
           cargo test -p softfern-icons --no-default-features --locked
           cargo test -p softfern-core --no-default-features --locked
           cargo test -p softfern-core --no-default-features --features config --locked

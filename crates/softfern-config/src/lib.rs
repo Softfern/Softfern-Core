@@ -51,11 +51,13 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+mod debounce;
 mod error;
 mod manager;
 mod paths;
 mod schema;
 
+pub use debounce::DebouncedSaver;
 pub use error::{ConfigError, ConfigValidationError};
 pub use manager::{ConfigFormat, ConfigManager, ConfigSource, LoadedConfig};
 pub use paths::ProjectPaths;

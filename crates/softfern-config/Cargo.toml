@@ -16,9 +16,12 @@ readme = "README.md"
 default = ["json", "toml"]
 json = []
 toml = ["dep:toml"]
+# Runtime-agnostic `async` load and save methods. Adds one small dependency.
+async = ["dep:futures-channel"]
 
 [dependencies]
 directories.workspace = true
+futures-channel = { workspace = true, optional = true }
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
@@ -26,6 +29,7 @@ toml = { workspace = true, optional = true }
 tracing.workspace = true
 
 [dev-dependencies]
+futures-lite.workspace = true
 tempfile.workspace = true
 
 [lints]

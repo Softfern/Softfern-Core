@@ -5,6 +5,15 @@ This guide records API changes that require action when upgrading. Patch
 releases do not remove or rename public API; breaking changes before 1.0 are
 released in minor versions and documented here.
 
+## 0.1.1
+
+No changes are required. Version 0.1.1 is additive and keeps every 0.1.0 API.
+
+- Optional: replace direct `ConfigManager::save` calls made on every settings
+  change with `DebouncedSaver`, which coalesces rapid changes.
+- Optional: enable `softfern-config`'s `async` feature to use `load_async` and
+  `save_async`.
+
 ## 0.1.0
 
 This is the first public release of `softfern-core`, `softfern-ui`,

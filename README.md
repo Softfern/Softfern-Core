@@ -97,7 +97,9 @@ fern-green default accent, typography and spacing tokens, interface scaling,
 reduced-motion and high-contrast accessibility options, and the shared component
 library. `softfern-config` supports JSON, TOML, schema validation, ordered
 migrations, atomic writes, timestamped corruption backups, platform-specific
-directories, and local `tracing` diagnostics.
+directories, and local `tracing` diagnostics. Settings can be saved off the UI
+thread with `DebouncedSaver` or, behind the optional `async` feature, with
+`load_async` and `save_async`.
 
 ## Examples
 

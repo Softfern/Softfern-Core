@@ -9,10 +9,11 @@ members = [
     "examples/components",
     "examples/settings",
     "examples/themes",
+    "benchmarks",
 ]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 rust-version = "1.88"
 license = "MIT"
@@ -31,11 +32,15 @@ directories = "6.0.0"
 thiserror = "2.0.21"
 tracing = "0.1.44"
 tempfile = "3.27.0"
+criterion = { version = "0.8.2", default-features = false, features = ["cargo_bench_support"] }
+allocation-counter = "0.8.1"
+futures-lite = "2.6.1"
+futures-channel = { version = "0.3.31", default-features = false, features = ["std"] }
 
-softfern-core = { path = "crates/softfern-core", version = "0.1.0" }
-softfern-icons = { path = "crates/softfern-icons", version = "0.1.0", default-features = false }
-softfern-config = { path = "crates/softfern-config", version = "0.1.0" }
-softfern-ui = { path = "crates/softfern-ui", version = "0.1.0" }
+softfern-core = { path = "crates/softfern-core", version = "0.1.1" }
+softfern-icons = { path = "crates/softfern-icons", version = "0.1.1", default-features = false }
+softfern-config = { path = "crates/softfern-config", version = "0.1.1" }
+softfern-ui = { path = "crates/softfern-ui", version = "0.1.1" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
